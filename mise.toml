@@ -1,3 +1,6 @@
 [tools]
 betterleaks = "1.10.1"
 lefthook = "2.3.2"
+
+[tasks.bootstrap]
+run = "lefthook install"
