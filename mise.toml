@@ -1,6 +1,19 @@
 [tools]
 betterleaks = "1.10.1"
 lefthook = "2.3.2"
+"aqua:Kampfkarren/selene" = "0.33.0"
+stylua = "2.6.0"
+shellcheck = "0.12.0"
 
 [tasks.bootstrap]
 run = "lefthook install"
+
+[tasks.fmt]
+run = "stylua ."
+
+[tasks.lint]
+run = [
+  "stylua --check .",
+  "selene .",
+  "git ls-files -co --exclude-standard '*.sh' | xargs shellcheck",
+]

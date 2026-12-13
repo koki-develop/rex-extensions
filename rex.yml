@@ -1,0 +1,6 @@
+---
+# Rex runs Lua 5.1 with its API in the global `rex`.
+base: lua51
+globals:
+  rex:
+    any: true

@@ -2,3 +2,5 @@ pre-commit:
   jobs:
     - name: betterleaks
       run: betterleaks git . --pre-commit --staged --redact --no-banner
+    - name: lint
+      run: mise run lint

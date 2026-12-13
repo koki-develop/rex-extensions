@@ -1,0 +1,4 @@
+std = "rex"
+
+[lints]
+multiple_statements = "allow"
