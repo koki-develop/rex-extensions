@@ -1,10 +1,12 @@
 -- Claude Code usage pane. Run in a Rex pane with:
---   rex do /path/to/claude-usage/dashboard.lua
--- Every second it shows the model, working directory, and branch of the
--- Claude Code session in the focused pane of this tab, else the one shown
--- last, else any in the tab, with gauges for its context usage and the
--- account's rate limits. It keeps itself HEIGHT rows tall at the bottom of
--- the tab, and closes itself once no pane of the tab runs Claude Code.
+--   rex do /path/to/claude-usage/dashboard.lua --all
+-- --all keeps it running when its tab moves to another session and the
+-- session it started in is destroyed. Every second it shows the model,
+-- working directory, and branch of the Claude Code session in the focused
+-- pane of this tab, else the one shown last, else any in the tab, with
+-- gauges for its context usage and the account's rate limits. It keeps
+-- itself HEIGHT rows tall at the bottom of the tab, and closes itself once
+-- no pane of the tab runs Claude Code.
 
 local here = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)/[^/]*$") or "."
 package.path = here .. "/?.lua;" .. package.path
@@ -201,8 +203,25 @@ end
 
 -- The tab ------------------------------------------------------------------------
 
+-- The session holding this pane, looked up on each tick, since the pane's tab
+-- can move to another session.
+local session_id = rex.session_id
+
+-- Follows the pane to the session now holding it. Methods acting on a session
+-- need the script attached to it, and the session the pane left is no longer
+-- needed, if it still exists.
+local function follow_session()
+  local r = rex.call("target.resolve", { kinds = { "session" }, queries = { rex.block_id } })
+  local found = r and r.results and r.results[1]
+  local current = found and found.target and found.target.session_id
+  if not current or current == session_id then return end
+  if not rex.call("session.attach", { session_id = current }) then return end
+  rex.call("session.detach", { session_id = session_id })
+  session_id = current
+end
+
 local function size_of(block_id)
-  return rex.call("block.method", { session_id = rex.session_id, block_id = block_id, method = "size" })
+  return rex.call("block.method", { session_id = session_id, block_id = block_id, method = "size" })
 end
 
 -- The other panes of the tab: those running Claude Code, in layout order, and
@@ -275,6 +294,7 @@ local function pin_height(window, size)
   if not (above_size and (above_size.rows or 0) > 0 and above_share and above_share > 0) then return end
   local row = above_share / above_size.rows
   rex.session.resize_pane {
+    session_id = session_id,
     before_block_id = above.block_id,
     after_block_id = rex.block_id,
     direction = "vertical",
@@ -291,7 +311,7 @@ end
 local idle_since
 
 local function close_self()
-  rex.call("block.close", { session_id = rex.session_id, block_id = rex.block_id })
+  rex.call("block.close", { session_id = session_id, block_id = rex.block_id })
 end
 
 -- Whether the pane closed itself.
@@ -314,8 +334,9 @@ end
 
 local function tick()
   local now = os.time()
+  follow_session()
   local size = size_of(rex.block_id) or { columns = 80, rows = 24 }
-  local v, err = rex.session.view {}
+  local v, err = rex.call("session.view", { session_id = session_id })
   local window = v and view.window_of(v, rex.block_id)
   if not window then
     draw({ " " .. red("Rex: " .. tostring(err or "this pane's tab wasn't found")) }, size.rows)

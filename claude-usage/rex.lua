@@ -53,7 +53,7 @@ local function open_dashboard(ctx, window)
     layout = rex.layout.block {
       flavor = "com.superlogical.terminal.shell",
       label = state.LABEL,
-      options = { command = { "rex", "do", DASHBOARD } },
+      options = { command = { "rex", "do", DASHBOARD, "--all" } },
     },
   }
 end
