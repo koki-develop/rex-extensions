@@ -140,13 +140,24 @@ end
 -- Shows the window in its new session on the client that shows its first
 -- pane, when the window was the session's active one.
 local function follow(view, window, first, dest)
-  if not (first.owner and window.window_id == view.active_window_id) then return end
+  if not first.owner then
+    log("not showing %s: its first pane has no owner", window.window_id)
+    return
+  end
+  if window.window_id ~= view.active_window_id then
+    log("not showing %s: the active window of %s is %s", window.window_id, view.label, tostring(view.active_window_id))
+    return
+  end
   local _, err = rex.call("client.perform", {
     client_id = first.owner,
     action = "session.select",
     args = { session_id = dest, window_id = window.window_id },
   })
-  if err then log("showing %s on %s: %s", window.window_id, first.owner, err) end
+  if err then
+    log("showing %s on %s: %s", window.window_id, first.owner, err)
+  else
+    log("showed %s on %s", window.window_id, first.owner)
+  end
 end
 
 -- Moves the window to the session labeled `repo`, creating it if there is
